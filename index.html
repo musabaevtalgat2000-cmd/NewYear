@@ -43,13 +43,22 @@
       overflow: hidden;
     }
 
-    canvas#fx {
+    canvas#fxBack {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
       z-index: 2;
+    }
+
+    canvas#fx {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 35;
     }
 
     /* Intro screen */
@@ -214,6 +223,8 @@
       height: 100%;
       touch-action: none;
       cursor: grab;
+      z-index: 1;
+      isolation: isolate;
     }
 
     .sphere-area:active { cursor: grabbing; }
@@ -260,7 +271,7 @@
       align-items: center;
       gap: 10px;
       text-align: center;
-      z-index: 20;
+      z-index: 32;
       pointer-events: none;
     }
 
@@ -285,6 +296,9 @@
 
     .cta-pill {
       pointer-events: auto;
+      position: relative;
+      z-index: 33;
+      touch-action: manipulation;
       padding: 11px 26px;
       border-radius: 999px;
       border: 1px solid rgba(255, 216, 148, 0.45);
@@ -508,6 +522,7 @@
 </head>
 <body>
   <div class="stage">
+    <canvas id="fxBack"></canvas>
     <canvas id="fx"></canvas>
 
     <audio id="bgm" src="music.mp3" preload="auto" loop playsinline></audio>
@@ -767,6 +782,8 @@
     setInterval(updateCountdown, 1000);
 
     // Canvas FX: glowing central 3D particle heart-tree + falling snow + fireworks
+    const canvasBack = document.getElementById("fxBack");
+    const bctx = canvasBack.getContext("2d");
     const canvas = document.getElementById("fx");
     const ctx = canvas.getContext("2d");
     let W = 1, H = 1, dpr = 1;
@@ -775,6 +792,9 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
+      canvasBack.width = Math.round(W * dpr);
+      canvasBack.height = Math.round(H * dpr);
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -805,18 +825,18 @@
     function spawnFirework(xNorm, yNorm) {
       const colors = ["#ffd585", "#ff758f", "#fff2cf", "#ffb347", "#ff9ebd"];
       const col = colors[Math.floor(Math.random() * colors.length)];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 64; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = 40 + Math.random() * 170;
+        const spd = 55 + Math.random() * 220;
         fw.push({
           x: xNorm * W,
           y: yNorm * H,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           life: 0,
-          maxLife: 0.9 + Math.random() * 0.9,
+          maxLife: 1.1 + Math.random() * 1.1,
           col,
-          r: 1.4 + Math.random() * 2.2
+          r: 2.0 + Math.random() * 3.0
         });
       }
     }
@@ -834,6 +854,7 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
+      bctx.clearRect(0, 0, W, H);
       ctx.clearRect(0, 0, W, H);
 
       // Rotate sphere
@@ -867,14 +888,14 @@
         const hcx = W / 2;
         const hcy = H * 0.44;
         const hs = Math.min(W, H) * 0.088 * (1 + 0.05 * Math.sin(now * 0.003));
-        const g = ctx.createRadialGradient(hcx, hcy, 0, hcx, hcy, hs * 1.9);
-        g.addColorStop(0, "rgba(255, 118, 128, 0.26)");
-        g.addColorStop(0.5, "rgba(255, 200, 110, 0.12)");
+        const g = bctx.createRadialGradient(hcx, hcy, 0, hcx, hcy, hs * 1.9);
+        g.addColorStop(0, "rgba(255, 118, 128, 0.28)");
+        g.addColorStop(0.5, "rgba(255, 200, 110, 0.14)");
         g.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(hcx, hcy, hs * 1.9, 0, Math.PI * 2);
-        ctx.fill();
+        bctx.fillStyle = g;
+        bctx.beginPath();
+        bctx.arc(hcx, hcy, hs * 1.9, 0, Math.PI * 2);
+        bctx.fill();
 
         const spin = now * 0.0008;
         const sc = Math.cos(spin), ss = Math.sin(spin);
@@ -884,10 +905,10 @@
           const sxp = hcx + rx * hs;
           const syp = hcy + pt.y * hs;
           const tw = 0.55 + 0.45 * Math.sin(now * 0.004 + pt.p);
-          ctx.fillStyle = rz > 0 ? `rgba(255, 224, 158, ${0.9 * tw})` : `rgba(255, 112, 138, ${0.65 * tw})`;
-          ctx.beginPath();
-          ctx.arc(sxp, syp, pt.s * (0.85 + 0.25 * rz), 0, Math.PI * 2);
-          ctx.fill();
+          bctx.fillStyle = rz > 0 ? `rgba(255, 224, 158, ${0.9 * tw})` : `rgba(255, 112, 138, ${0.65 * tw})`;
+          bctx.beginPath();
+          bctx.arc(sxp, syp, pt.s * (0.85 + 0.25 * rz), 0, Math.PI * 2);
+          bctx.fill();
         }
       }
 
